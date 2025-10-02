@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Teachers</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            padding-top: 70px;
+        }
+        .nav-link.active {
+            font-weight: bold;
+        }
+        .center-title {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="#">Admin Dashboard</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link active" href="#" onclick="viewTeachers()">View Teachers</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <h2 class="center-title">Welcome to the Teachers Tab</h2>
+
+    <div class="mb-3 text-end">
+        <button class="btn btn-success" onclick="showAddForm()">Add Teacher</button>
+    </div>
+
+    <!-- Add/Edit Form -->
+    <div id="teacherForm" class="mb-4" style="display: none;">
+        <div class="card p-3">
+            <input type="hidden" id="teacherId">
+            <div class="mb-2">
+                <input type="number" id="roll_no" placeholder="Roll No" class="form-control">
+            </div>
+            <div class="mb-2">
+                <input type="text" id="name" placeholder="Name" class="form-control">
+            </div>
+            <div class="mb-2">
+                <input type="text" id="phone" placeholder="Phone" class="form-control">
+            </div>
+            <div class="mb-2">
+                <input type="email" id="email" placeholder="Email" class="form-control">
+            </div>
+            <div class="mb-2">
+                <input type="text" id="class_name" placeholder="Class" class="form-control">
+            </div>
+            <button class="btn btn-primary" onclick="submitTeacher()">Submit</button>
+            <button class="btn btn-secondary" onclick="hideForm()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Teachers Table -->
+    <table class="table table-striped" id="teachersTable">
+        <thead>
+        <tr>
+            <th>Roll No</th>
+            <th>Name</th>
+            <th>Phone</th>
+            <th>Email</th>
+            <th>Class</th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+    const apiBase = '/apiteachers'; // Adjust if your Flask API prefix is different
+
+    function viewTeachers() {
+        fetch(apiBase)
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.querySelector('#teachersTable tbody');
+                tbody.innerHTML = '';
+                data.teachers.forEach(t => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${t.roll_no}</td>
+                        <td>${t.name}</td>
+                        <td>${t.phone}</td>
+                        <td>${t.email}</td>
+                        <td>${t.class_name}</td>
+                        <td>
+                            <button class="btn btn-sm btn-warning" onclick="editTeacher(${t.roll_no})">Edit</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteTeacher(${t.roll_no})">Delete</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            });
+    }
+
+    function showAddForm() {
+        document.getElementById('teacherForm').style.display = 'block';
+        document.getElementById('teacherId').value = '';
+        document.getElementById('roll_no').value = '';
+        document.getElementById('name').value = '';
+        document.getElementById('phone').value = '';
+        document.getElementById('email').value = '';
+        document.getElementById('class_name').value = '';
+    }
+
+    function hideForm() {
+        document.getElementById('teacherForm').style.display = 'none';
+    }
+
+    function submitTeacher() {
+        const roll_no = document.getElementById('roll_no').value;
+        const name = document.getElementById('name').value;
+        const phone = document.getElementById('phone').value;
+        const email = document.getElementById('email').value;
+        const class_name = document.getElementById('class_name').value;
+
+        fetch(apiBase, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({roll_no, name, phone, email, class_name})
+        }).then(res => res.json())
+          .then(() => {
+              hideForm();
+              viewTeachers();
+          });
+    }
+
+    function editTeacher(roll_no) {
+        fetch(apiBase)
+            .then(res => res.json())
+            .then(data => {
+                const t = data.teachers.find(x => x.roll_no === roll_no);
+                if(t) {
+                    document.getElementById('teacherForm').style.display = 'block';
+                    document.getElementById('teacherId').value = t.roll_no;
+                    document.getElementById('roll_no').value = t.roll_no;
+                    document.getElementById('name').value = t.name;
+                    document.getElementById('phone').value = t.phone;
+                    document.getElementById('email').value = t.email;
+                    document.getElementById('class_name').value = t.class_name;
+                }
+            });
+    }
+
+    function deleteTeacher(roll_no) {
+        fetch(apiBase, {
+            method: 'DELETE',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({roll_no})
+        }).then(res => res.json())
+          .then(() => viewTeachers());
+    }
+
+    // Initial load
+    viewTeachers();
+</script>
+</body>
+</html>
